@@ -1,0 +1,84 @@
+services:
+  shard-a:
+    image: iotaledger/iota-tools:v1.36.2
+    container_name: ta-shard-a
+    entrypoint: ["/usr/local/bin/start-shard.sh"]
+    environment:
+      DATA_DIR: /data
+      EPOCH_DURATION_MS: "60000"
+      COMMITTEE_SIZE: "1"
+    ports:
+      - "19000:9000"
+      - "19123:9123"
+      - "15051:50051"
+    volumes:
+      - shard_a_data:/data
+      - ./docker/start-shard.sh:/usr/local/bin/start-shard.sh:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -sf -H 'Content-Type: application/json' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"iota_getLatestCheckpointSequenceNumber\",\"params\":[]}' http://127.0.0.1:9000 >/dev/null",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  shard-b:
+    image: iotaledger/iota-tools:v1.36.2
+    container_name: ta-shard-b
+    entrypoint: ["/usr/local/bin/start-shard.sh"]
+    environment:
+      DATA_DIR: /data
+      EPOCH_DURATION_MS: "60000"
+      COMMITTEE_SIZE: "1"
+    ports:
+      - "29000:9000"
+      - "29123:9123"
+      - "25051:50051"
+    volumes:
+      - shard_b_data:/data
+      - ./docker/start-shard.sh:/usr/local/bin/start-shard.sh:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -sf -H 'Content-Type: application/json' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"iota_getLatestCheckpointSequenceNumber\",\"params\":[]}' http://127.0.0.1:9000 >/dev/null",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  monolithic:
+    image: iotaledger/iota-tools:v1.36.2
+    container_name: ta-monolithic
+    profiles: ["baseline"]
+    entrypoint: ["/usr/local/bin/start-shard.sh"]
+    environment:
+      DATA_DIR: /data
+      EPOCH_DURATION_MS: "60000"
+      COMMITTEE_SIZE: "1"
+    ports:
+      - "39000:9000"
+      - "39123:9123"
+      - "35051:50051"
+    volumes:
+      - monolithic_data:/data
+      - ./docker/start-shard.sh:/usr/local/bin/start-shard.sh:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -sf -H 'Content-Type: application/json' -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"iota_getLatestCheckpointSequenceNumber\",\"params\":[]}' http://127.0.0.1:9000 >/dev/null",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+volumes:
+  shard_a_data:
+  shard_b_data:
+  monolithic_data:
