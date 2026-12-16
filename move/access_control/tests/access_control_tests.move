@@ -972,3 +972,102 @@ fun test_same_subject_stale_version_rejected() {
     clk.destroy_for_testing();
     scenario.end();
 }
+
+#[test]
+fun test_reinstate_subject_restores_intra_and_cross_shard_access() {
+    let mut scenario = test_scenario::begin(ADMIN);
+    let clk = setup_intra_shard(&mut scenario);
+
+    // 1. Initial intra-shard authorization succeeds (v1, counter = 0 -> 1)
+    scenario.next_tx(SUBJECT);
+    let config = scenario.take_shared<ShardConfig>();
+    let pol = scenario.take_shared<AccessPolicy>();
+    let mut cap = scenario.take_from_sender<Capability>();
+    policy::authorize_intra_shard(&config, &pol, &mut cap, INTRA_ED_SIG_0);
+    assert!(cap.usage_counter() == 1);
+    scenario.return_to_sender(cap);
+    test_scenario::return_shared(pol);
+    test_scenario::return_shared(config);
+
+    // 2. Admin revokes (v2) then administratively reinstates subject (v3)
+    scenario.next_tx(ADMIN);
+    let mut pol = scenario.take_shared<AccessPolicy>();
+    let admin = scenario.take_from_sender<ShardAdminCap>();
+    policy::revoke_subject(&mut pol, &admin, ED_PK);
+    assert!(policy::policy_state_version(&pol) == 2);
+    policy::reinstate_subject(&mut pol, &admin, ED_PK);
+    assert!(policy::policy_state_version(&pol) == 3);
+    scenario.return_to_sender(admin);
+    test_scenario::return_shared(pol);
+
+    // 3. Reinstated subject succeeds intra-shard (counter = 1 -> 2)
+    scenario.next_tx(SUBJECT);
+    let config = scenario.take_shared<ShardConfig>();
+    let pol = scenario.take_shared<AccessPolicy>();
+    let mut cap = scenario.take_from_sender<Capability>();
+    policy::authorize_intra_shard(&config, &pol, &mut cap, INTRA_ED_SIG_1);
+    assert!(cap.usage_counter() == 2);
+    scenario.return_to_sender(cap);
+    test_scenario::return_shared(pol);
+    test_scenario::return_shared(config);
+
+    // 4. On S_dst, a synced v2 revocation is superseded by a valid v3 reinstated proof
+    scenario.next_tx(ADMIN);
+    let config = scenario.take_shared<ShardConfig>();
+    let admin = scenario.take_from_sender<ShardAdminCap>();
+    cross_shard_verifier::init_verifier(&config, &admin, scenario.ctx());
+    scenario.return_to_sender(admin);
+    test_scenario::return_shared(config);
+
+    scenario.next_tx(ADMIN);
+    let mut registry = scenario.take_shared<CommitteeRegistry>();
+    let admin = scenario.take_from_sender<ShardAdminCap>();
+    cross_shard_verifier::register_source_committee(&mut registry, &admin, SRC_SHARD, BLS_PK);
+    scenario.return_to_sender(admin);
+    test_scenario::return_shared(registry);
+
+    scenario.next_tx(SUBJECT);
+    let config = scenario.take_shared<ShardConfig>();
+    let registry = scenario.take_shared<CommitteeRegistry>();
+    let mut guard = scenario.take_shared<ReplayGuard>();
+    cross_shard_verifier::sync_revocation_proof_entry(
+        &config,
+        &registry,
+        &mut guard,
+        SRC_SHARD,
+        DST_SHARD,
+        object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
+        ED_PK,
+        string::utf8(b"door://lab-sister/01"),
+        2,
+        1,
+        b"nonce-rev-2",
+        C2_REV_BLS_SIG,
+    );
+    cross_shard_verifier::verify_and_authorize_entry(
+        &config,
+        &registry,
+        &mut guard,
+        SRC_SHARD,
+        DST_SHARD,
+        object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
+        ED_PK,
+        string::utf8(b"door://lab-sister/01"),
+        3,
+        1,
+        b"nonce-004",
+        C4_V3_BLS_SIG,
+        C4_V3_ED_SIG,
+    );
+    assert!(cross_shard_verifier::consumed_nonce_count(&guard) == 1);
+    test_scenario::return_shared(guard);
+    test_scenario::return_shared(registry);
+    test_scenario::return_shared(config);
+
+    clk.destroy_for_testing();
+    scenario.end();
+}

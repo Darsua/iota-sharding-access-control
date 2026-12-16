@@ -20,9 +20,9 @@ flowchart TD
 | Component | Path | Responsibility |
 | :--- | :--- | :--- |
 | **Capability Module** | [`move/access_control/sources/capability.move`](move/access_control/sources/capability.move) | Linear `Capability` (`key, store`, no `copy`/`drop`) binding `issuer_did`, `subject_did`, `subject_pubkey`, and `usage_counter` with explicit `burn()` revocation |
-| **Policy Module** | [`move/access_control/sources/policy.move`](move/access_control/sources/policy.move) | `ShardConfig`, `ShardAdminCap` (`config_id`-bound), `AccessPolicy` (`trusted_issuer_did` check), `issue_capability()`, and lock-free `authorize_intra_shard()` (canonical `IntraShardChallenge` + owned `usage_counter`) |
+| **Policy Module** | [`move/access_control/sources/policy.move`](move/access_control/sources/policy.move) | `ShardConfig`, `ShardAdminCap` (`config_id`-bound), `AccessPolicy` (`trusted_issuer_did` check, `revoke_subject`/`reinstate_subject`), `issue_capability()`, and lock-free `authorize_intra_shard()` (canonical `IntraShardChallenge` + owned `usage_counter`) |
 | **Cross-Shard Verifier** | [`move/access_control/sources/cross_shard_verifier.move`](move/access_control/sources/cross_shard_verifier.move) | `CommitteeRegistry` (read-only), `ReplayGuard`, canonical BCS + `blake2b256` verification over attested DID proofs, `verify_and_authorize_entry()`, monotonic `sync_revocation_proof_entry()`, and `prune_expired_nonce()` |
-| **Move Unit Tests** | [`move/access_control/tests/access_control_tests.move`](move/access_control/tests/access_control_tests.move) | 19 unit tests with real BLS12-381 `minSig` & Ed25519 vectors, untrusted-issuer DID, intra-shard replay, duplicate-revocation replay, forged-admin, rogue-registry, and per-subject isolation regressions |
+| **Move Unit Tests** | [`move/access_control/tests/access_control_tests.move`](move/access_control/tests/access_control_tests.move) | 20 unit tests with real BLS12-381 `minSig` & Ed25519 vectors, untrusted-issuer DID, intra-shard replay, duplicate-revocation replay, causal subject reinstatement, forged-admin, rogue-registry, and per-subject isolation regressions |
 | **Docker Testbed** | [`docker-compose.yml`](docker-compose.yml), [`docker/start-shard.sh`](docker/start-shard.sh) | Independent `iotaledger/iota-tools:v1.36.2` localnets (`shard-a`, `shard-b`, optional `shard3` profile `shard-c`, and `baseline` profile `monolithic`) |
 | **Relayer & Smoke Test** | [`harness/crypto_utils.py`](harness/crypto_utils.py), [`harness/smoke_test.py`](harness/smoke_test.py) | Canonical BCS encoders, BLS12-381 / Ed25519 signing, and live 2-shard end-to-end verification |
 | **Benchmark & Plotting** | [`harness/bench.py`](harness/bench.py), [`harness/plot_results.py`](harness/plot_results.py) | Concurrent JSON-RPC load generator sweeping $(k, \alpha)$ across monolithic vs. sharded clusters and crossover plot renderer |
@@ -45,7 +45,7 @@ flowchart TD
 Run from the repository root (`prototype/` if inside the monorepo):
 
 ```bash
-# 1. Run Move unit tests (19/19)
+# 1. Run Move unit tests (20/20)
 iota move test -p move/access_control
 
 # 2. Start 2-shard Docker localnets (shard-a & shard-b)
@@ -68,7 +68,7 @@ docker compose --profile baseline --profile shard3 down
 
 ## Verification & Preliminary Benchmark Results
 
-- **Move Unit Suite:** `19/19` passing, 0 compiler warnings.
+- **Move Unit Suite:** `20/20` passing, 0 compiler warnings.
 - **Live 2-Shard Docker Run (`COMMITTEE_SIZE=1`, single-host loopback):**
 
 | Scenario | Outcome | Notes |

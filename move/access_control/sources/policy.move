@@ -19,6 +19,7 @@ const ERoleMismatch: u64 = 106;
 const ECapabilityExpired: u64 = 107;
 const EInvalidSubjectSignature: u64 = 108;
 const EUntrustedIssuer: u64 = 109;
+const ESubjectNotRevoked: u64 = 110;
 
 public struct ShardAdminCap has key, store {
     id: UID,
@@ -55,6 +56,13 @@ public struct PolicyUpdatedEvent has copy, drop {
 }
 
 public struct SubjectRevokedEvent has copy, drop {
+    policy_id: ID,
+    shard_id: vector<u8>,
+    subject_pubkey: vector<u8>,
+    state_version: u64,
+}
+
+public struct SubjectReinstatedEvent has copy, drop {
     policy_id: ID,
     shard_id: vector<u8>,
     subject_pubkey: vector<u8>,
@@ -181,6 +189,24 @@ public fun revoke_subject(
         shard_id: policy.shard_id,
         subject_pubkey,
         state_version: ver,
+    });
+}
+
+public fun reinstate_subject(
+    policy: &mut AccessPolicy,
+    admin: &ShardAdminCap,
+    subject_pubkey: vector<u8>,
+) {
+    assert!(admin.config_id == policy.config_id, ENotShardAdmin);
+    assert!(!policy.revoked, EPolicyRevoked);
+    assert!(policy.revoked_subjects.contains(subject_pubkey), ESubjectNotRevoked);
+    policy.revoked_subjects.remove(subject_pubkey);
+    policy.state_version = policy.state_version + 1;
+    event::emit(SubjectReinstatedEvent {
+        policy_id: object::id(policy),
+        shard_id: policy.shard_id,
+        subject_pubkey,
+        state_version: policy.state_version,
     });
 }
 
