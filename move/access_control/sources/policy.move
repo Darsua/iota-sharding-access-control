@@ -1,9 +1,11 @@
 module access_control::policy;
 
 use access_control::capability::{Self, Capability};
+use iota::bcs;
 use iota::clock::Clock;
 use iota::ed25519;
 use iota::event;
+use iota::hash;
 use iota::table::{Self, Table};
 use std::string::String;
 
@@ -16,6 +18,7 @@ const ESubjectRevoked: u64 = 105;
 const ERoleMismatch: u64 = 106;
 const ECapabilityExpired: u64 = 107;
 const EInvalidSubjectSignature: u64 = 108;
+const EUntrustedIssuer: u64 = 109;
 
 public struct ShardAdminCap has key, store {
     id: UID,
@@ -58,11 +61,22 @@ public struct SubjectRevokedEvent has copy, drop {
     state_version: u64,
 }
 
+public struct IntraShardChallenge has copy, drop {
+    shard_id: vector<u8>,
+    policy_id: ID,
+    cap_id: ID,
+    usage_counter: u64,
+    epoch: u64,
+}
+
 public struct IntraShardAccessEvent has copy, drop {
     shard_id: vector<u8>,
     policy_id: ID,
     resource_id: String,
+    issuer_did: String,
+    subject_did: String,
     subject_pubkey: vector<u8>,
+    usage_counter: u64,
     epoch: u64,
 }
 
@@ -182,10 +196,27 @@ public fun revoke_policy(policy: &mut AccessPolicy, admin: &ShardAdminCap) {
     });
 }
 
+public fun compute_intra_shard_challenge(
+    config: &ShardConfig,
+    policy: &AccessPolicy,
+    cap: &Capability,
+): vector<u8> {
+    let challenge = IntraShardChallenge {
+        shard_id: config.shard_id,
+        policy_id: object::id(policy),
+        cap_id: object::id(cap),
+        usage_counter: cap.usage_counter(),
+        epoch: config.current_epoch,
+    };
+    hash::blake2b256(&bcs::to_bytes(&challenge))
+}
+
 public fun issue_capability(
     config: &ShardConfig,
     policy: &AccessPolicy,
     admin: &ShardAdminCap,
+    issuer_did: String,
+    subject_did: String,
     subject_pubkey: vector<u8>,
     role: String,
     expires_at_epoch: u64,
@@ -195,6 +226,7 @@ public fun issue_capability(
     let config_id = object::id(config);
     assert!(admin.config_id == config_id, ENotShardAdmin);
     assert!(policy.config_id == config_id, EShardMismatch);
+    assert!(issuer_did == policy.trusted_issuer_did, EUntrustedIssuer);
     assert!(!policy.revoked, EPolicyRevoked);
     assert!(!policy.revoked_subjects.contains(subject_pubkey), ESubjectRevoked);
     assert!(role == policy.required_role, ERoleMismatch);
@@ -202,6 +234,8 @@ public fun issue_capability(
     let cap = capability::mint(
         config.shard_id,
         object::id(policy),
+        issuer_did,
+        subject_did,
         subject_pubkey,
         role,
         config.current_epoch,
@@ -212,30 +246,41 @@ public fun issue_capability(
     transfer::public_transfer(cap, recipient);
 }
 
+/// Verifies an owned `Capability` against immutable shared `&ShardConfig` and
+/// `&AccessPolicy` objects. Mutating only the owned `cap.usage_counter` keeps
+/// the intra-shard fast path lock-free while preventing signature replay.
 public fun authorize_intra_shard(
     config: &ShardConfig,
     policy: &AccessPolicy,
-    cap: &Capability,
+    cap: &mut Capability,
     subject_sig: vector<u8>,
-    challenge: vector<u8>,
 ) {
     assert!(policy.config_id == object::id(config), EShardMismatch);
     assert!(*cap.source_shard_id() == config.shard_id, EShardMismatch);
     assert!(cap.policy_id() == object::id(policy), EPolicyMismatch);
+    assert!(*cap.issuer_did() == policy.trusted_issuer_did, EUntrustedIssuer);
     assert!(!policy.revoked, EPolicyRevoked);
     assert!(!policy.revoked_subjects.contains(*cap.subject_pubkey()), ESubjectRevoked);
     assert!(*cap.role() == policy.required_role, ERoleMismatch);
     assert!(config.current_epoch <= cap.expires_at_epoch(), ECapabilityExpired);
+
+    let challenge_digest = compute_intra_shard_challenge(config, policy, cap);
     assert!(
-        ed25519::ed25519_verify(&subject_sig, cap.subject_pubkey(), &challenge),
+        ed25519::ed25519_verify(&subject_sig, cap.subject_pubkey(), &challenge_digest),
         EInvalidSubjectSignature,
     );
+
+    let used_counter = cap.usage_counter();
+    capability::increment_usage_counter(cap);
 
     event::emit(IntraShardAccessEvent {
         shard_id: config.shard_id,
         policy_id: object::id(policy),
         resource_id: policy.resource_id,
+        issuer_did: *cap.issuer_did(),
+        subject_did: *cap.subject_did(),
         subject_pubkey: *cap.subject_pubkey(),
+        usage_counter: used_counter,
         epoch: config.current_epoch,
     });
 }
@@ -262,4 +307,8 @@ public fun policy_state_version(policy: &AccessPolicy): u64 {
 
 public fun is_policy_revoked(policy: &AccessPolicy): bool {
     policy.revoked
+}
+
+public fun policy_trusted_issuer_did(policy: &AccessPolicy): &String {
+    &policy.trusted_issuer_did
 }

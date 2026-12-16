@@ -50,6 +50,8 @@ def encode_cross_shard_proof(
     source_shard_id: bytes,
     target_shard_id: bytes,
     policy_id_hex: str,
+    issuer_did: str,
+    subject_did: str,
     subject_pubkey: bytes,
     resource_id: str,
     state_version: int,
@@ -62,6 +64,8 @@ def encode_cross_shard_proof(
         bcs_vec(source_shard_id)
         + bcs_vec(target_shard_id)
         + parse_object_id(policy_id_hex)
+        + bcs_vec(issuer_did.encode("utf-8"))
+        + bcs_vec(subject_did.encode("utf-8"))
         + bcs_vec(subject_pubkey)
         + bcs_vec(resource_id.encode("utf-8"))
         + struct.pack("<QQ?", state_version, proof_epoch, revoked)
@@ -71,6 +75,7 @@ def encode_cross_shard_proof(
 
 def encode_holder_challenge(
     *,
+    source_shard_id: bytes,
     target_shard_id: bytes,
     policy_id_hex: str,
     nonce: bytes,
@@ -78,11 +83,51 @@ def encode_holder_challenge(
 ) -> bytes:
     """BCS-encode `access_control::cross_shard_verifier::HolderChallenge`."""
     return (
-        bcs_vec(target_shard_id)
+        bcs_vec(source_shard_id)
+        + bcs_vec(target_shard_id)
         + parse_object_id(policy_id_hex)
         + bcs_vec(nonce)
         + struct.pack("<Q", proof_epoch)
     )
+
+
+def encode_intra_shard_challenge(
+    *,
+    shard_id: bytes,
+    policy_id_hex: str,
+    cap_id_hex: str,
+    usage_counter: int,
+    epoch: int,
+) -> bytes:
+    """BCS-encode `access_control::policy::IntraShardChallenge`."""
+    return (
+        bcs_vec(shard_id)
+        + parse_object_id(policy_id_hex)
+        + parse_object_id(cap_id_hex)
+        + struct.pack("<QQ", usage_counter, epoch)
+    )
+
+
+def sign_intra_shard_challenge(
+    *,
+    subject_ed_sk: nacl.signing.SigningKey,
+    shard_id: bytes,
+    policy_id_hex: str,
+    cap_id_hex: str,
+    usage_counter: int,
+    epoch: int,
+) -> bytes:
+    """Sign the canonical BLAKE2b-256 `IntraShardChallenge` digest with Ed25519."""
+    digest = blake2b256(
+        encode_intra_shard_challenge(
+            shard_id=shard_id,
+            policy_id_hex=policy_id_hex,
+            cap_id_hex=cap_id_hex,
+            usage_counter=usage_counter,
+            epoch=epoch,
+        )
+    )
+    return subject_ed_sk.sign(digest).signature
 
 
 def bls_pubkey_from_sk(sk_int: int) -> bytes:
@@ -110,6 +155,8 @@ def sign_cross_shard_proof(
     source_shard_id: bytes,
     target_shard_id: bytes,
     policy_id_hex: str,
+    issuer_did: str,
+    subject_did: str,
     subject_pubkey: bytes,
     resource_id: str,
     state_version: int,
@@ -123,6 +170,8 @@ def sign_cross_shard_proof(
             source_shard_id=source_shard_id,
             target_shard_id=target_shard_id,
             policy_id_hex=policy_id_hex,
+            issuer_did=issuer_did,
+            subject_did=subject_did,
             subject_pubkey=subject_pubkey,
             resource_id=resource_id,
             state_version=state_version,
@@ -137,6 +186,7 @@ def sign_cross_shard_proof(
     if subject_ed_sk is not None:
         challenge_digest = blake2b256(
             encode_holder_challenge(
+                source_shard_id=source_shard_id,
                 target_shard_id=target_shard_id,
                 policy_id_hex=policy_id_hex,
                 nonce=nonce,

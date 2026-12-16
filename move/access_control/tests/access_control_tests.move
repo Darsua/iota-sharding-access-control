@@ -24,51 +24,95 @@ const SRC_SHARD: vector<u8> = b"shard-ftmd-if";
 const DST_SHARD: vector<u8> = b"shard-lab-sister";
 const POLICY_ADDR: address = @0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;
 
+const ISSUER_DID: vector<u8> = b"did:iota:shard-ftmd-if:admin";
+const DST_ISSUER_DID: vector<u8> = b"did:iota:shard-lab-sister:admin";
+const ROGUE_ISSUER_DID: vector<u8> = b"did:iota:shard-rogue:admin";
+const SUBJECT_DID_1: vector<u8> = b"did:iota:shard-ftmd-if:13523061";
+const SUBJECT_DID_2: vector<u8> = b"did:iota:shard-ftmd-if:13523099";
+
 const BLS_PK: vector<u8> =
-    x"8bd7ce3e28e36a1bc5172451cc8075159037587a724baff8c03fd7e73b0af489510ea268b595e4690e2b25598ffb944f0e234545eb7ca2315e077437229ebb6db3c3fccba1ccd690797e063c4b21ebf9335f3b23be79254739380f64f802a95a";
+    x"b14a5fa0ea39fc5a7b7d8118592e45c82ec25ae8b8dacecd852cdb61d58820ea8ca69e446f52c571bb4ae8deef9f16860a01dab812eafc23b4787cbee61de00e2fb6c91cd782f247dd33665794b637ca9dcc55ecf1347b3c208ff29b4df6de1e";
 const ED_PK: vector<u8> =
-    x"8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c";
+    x"d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737";
 const ED_PK_2: vector<u8> =
-    x"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394";
+    x"a09aa5f47a6759802ff955f8dc2d2a14a5c99d23be97f864127ff9383455a4f0";
 
 const C1_BLS_SIG: vector<u8> =
-    x"94f9fd0644a5593a451ee81a94fa0b95721e3969a33aaa98aebbbdfab5e8987d912324376b0dff0ebd6c79eadd7f21e5";
+    x"a750428b4663fb32945220e8635b1cc9ed06292210e98313e8c20b0648424cb935355672f76ae949a687f307bbea462d";
 const C1_ED_SIG: vector<u8> =
-    x"3dfe16cca4d6117fc4979e0b0e270167f893f308af986c29cdf0f0425b1dffdfcb7352635b7266a5ffe2debc4857c9e7c11055f79ae4a0f56d673f65c9b8b40e";
+    x"725f36990033c621c14a08caf4b19ebce6262dde4f5fcdd0622d332b42d211a8f5df8df5c1a85b7c5fcc97ecb97d219b050c6d117caa1c5deb8ab9d7de12360b";
 
 const C2_REV_BLS_SIG: vector<u8> =
-    x"a282901c89655fb410a32e2f7ad6ee0b8272993ede667e39dba0831e4d9eddc0bda4f6992e36d93f6d88c2ddad05abc3";
+    x"90c8d98657d5db58374a4e81ba03e2a127f92a0cafa8a1e5d60f569f99c84c592266f242f16c705f21f61c6a1c6d753a";
 
 const C3_STALE_BLS_SIG: vector<u8> =
-    x"99b981ac173d47ef6215ebee96329aa3b5522f45b086e3e42fbd36c70e4cfbe2714d14b4e1075a8e17f5a2dc6d04de72";
+    x"84784e6caf147ee3a4c6d96c0af3523c7296bde2efa78bed2dc55cc7fe1a6f42900db8edf049e437cf9c927e60731724";
 const C3_STALE_ED_SIG: vector<u8> =
-    x"53453ba3de77ecfbd194d0640bad60818db255cf484a1ab5385137676e78a2cbbcd54073f6afb34379429b35e7db21a7126062ba7ec339a175794228631dc80b";
+    x"39a6e67bbb34a667aa7e4db7687112678fb7e76813e85b84bd4b883aa07668bf70b8ff602fb3a06d42d6e9abc7581dbb50e0db8288a1514e8a6d376329640801";
 
 const C4_V3_BLS_SIG: vector<u8> =
-    x"831c0b742eb4360a3233aa3e8a0ce782f4a4b99f38990b23a8a0cc24b2a09af5b0ed05fb2befa1c57dd5ad23adcd0638";
+    x"81f7a3beddbebc902c5296dba396057ae4dc423eb86553eb1a6ca856997a77a6c276bd5fb1aa8c0993e9e49dd8b53560";
 const C4_V3_ED_SIG: vector<u8> =
-    x"ec7ca1d9869ef93f02824219372df153e8a204479e71f2f4b55a2789e131d5a226a7dd72d08771c7fbd198a60abd501829fcad714d9bbaba04727eadde2a100f";
+    x"70e9ae8de57e88d2b8f104b06f8d160506736c974866e6d7e2d67d7ed009085c0b8b16c278912296cfa2b1a1a94563c04094aefafc057fead428240f02dd8e0a";
 
 const C5_EXP_BLS_SIG: vector<u8> =
-    x"b1ef4cc9043258e8c43bc879d56a8f8a718893f56c07512c4858eabc932b95926074c191d252a6122f3ed3c566b22f6a";
+    x"853093675c12848041d2eef96102bbf0c1eb7e2e0ebbe3e167603783be42d6e378373dd695091a937a39d2b8994983af";
 const C5_EXP_ED_SIG: vector<u8> =
-    x"4da2f36ba66bbece8a9fefb2a699317d9373584ff506e16e9c7de6cae606308f353b1b2755c2108b1681314cc57fc96fe4d7697866313257bee990b96ba91c01";
+    x"296794c39d1fbdb73608485099c67d1f3a3d963ee9cc2770d80006ed24327911eca777ff8d858b37ca838b899e995dadecbf17673bf697bd45de77935c559005";
 
 const C6_OTHER_SUBJ_BLS_SIG: vector<u8> =
-    x"8a7fe286098e4082c5ca0c31c0ffdf227933879199d25bd70e29569419611bc2817cfbc376c9ada69b59eb6c2c1cdd61";
+    x"b373f30dd4aec5213ff657f51bc3dee8afe685b2d324f1df12e9c194fcef15cd6eb98242bef9a6b59b0c869585865873";
 const C6_OTHER_SUBJ_ED_SIG: vector<u8> =
-    x"7624b654b9b969474d7ba7aa0e8bf875de31794f6128e073e444ee1a685be85765de07e0add76ef4252ee9b2ddd8d88ff957ea75549a2a91ac237e2831a0ec00";
+    x"96213275aa8b221748940d3073e4e8311cab8432cbb96c11a211e70cd167e446d438f9fc15d17b67fb68ae2500be2d8b23ad2fe0a4cdeb9981c80942c76b3901";
 
 const C7_WHOLE_POL_REV_BLS_SIG: vector<u8> =
-    x"8793150ef668ccb7dffb13694b5845fcf2202e388ad8728c222b740100a06cf66a51d8ca8c85b8d658be282ab042694b";
+    x"873f44aaeb94fa8e74ec210ed9b51f60e394a2289639c729ce18e5a2133c03e3ef9511ee54d50762a805f3a450ad5900";
 
-// Ed25519 test vector from iota::ed25519_tests
-const INTRA_ED_PK: vector<u8> =
-    x"cc62332e34bb2d5cd69f60efbb2a36cb916c7eb458301ea36636c4dbb012bd88";
-const INTRA_ED_MSG: vector<u8> =
-    x"315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3";
-const INTRA_ED_SIG: vector<u8> =
-    x"cce72947906dbae4c166fc01fd096432784032be43db540909bc901dbc057992b4d655ca4f4355cf0868e1266baacf6919902969f063e74162f8f04bc4056105";
+const INTRA_ED_SIG_0: vector<u8> =
+    x"04aaa4bfeb767ce4e7c4ffa6cceca2bb303d23a8c0e18e31ba43476a01097764c20141163e22144caa9720985d1bb1b20576917ee94c786af95f19f4bd126b02";
+const INTRA_ED_SIG_1: vector<u8> =
+    x"75388db29dd3a8b01b2833e7328fb99ad97574481e0923036f77b6755bfca34a065d12627164da8b1307f4c54f5e2bf7f8eb2da3c1058a096e8d44a92238fc04";
+
+fun setup_intra_shard(scenario: &mut test_scenario::Scenario): clock::Clock {
+    let clk = clock::create_for_testing(scenario.ctx());
+    policy::init_shard(DST_SHARD, 60_000, &clk, scenario.ctx());
+
+    scenario.next_tx(ADMIN);
+    let config = scenario.take_shared<ShardConfig>();
+    let admin = scenario.take_from_sender<ShardAdminCap>();
+    policy::create_policy(
+        &config,
+        &admin,
+        string::utf8(b"door://lab-sister/01"),
+        string::utf8(DST_ISSUER_DID),
+        string::utf8(b"Coordinator"),
+        false,
+        scenario.ctx(),
+    );
+    scenario.return_to_sender(admin);
+    test_scenario::return_shared(config);
+
+    scenario.next_tx(ADMIN);
+    let config = scenario.take_shared<ShardConfig>();
+    let pol = scenario.take_shared<AccessPolicy>();
+    let admin = scenario.take_from_sender<ShardAdminCap>();
+    policy::issue_capability(
+        &config,
+        &pol,
+        &admin,
+        string::utf8(DST_ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
+        ED_PK,
+        string::utf8(b"Coordinator"),
+        2,
+        SUBJECT,
+        scenario.ctx(),
+    );
+    scenario.return_to_sender(admin);
+    test_scenario::return_shared(pol);
+    test_scenario::return_shared(config);
+    clk
+}
 
 fun setup_dst_shard(scenario: &mut test_scenario::Scenario): clock::Clock {
     let clk = clock::create_for_testing(scenario.ctx());
@@ -98,47 +142,17 @@ fun setup_dst_shard(scenario: &mut test_scenario::Scenario): clock::Clock {
 #[test]
 fun test_intra_shard_authorize_and_burn() {
     let mut scenario = test_scenario::begin(ADMIN);
-    let clk = clock::create_for_testing(scenario.ctx());
-    policy::init_shard(DST_SHARD, 60_000, &clk, scenario.ctx());
-
-    scenario.next_tx(ADMIN);
-    let config = scenario.take_shared<ShardConfig>();
-    let admin = scenario.take_from_sender<ShardAdminCap>();
-    policy::create_policy(
-        &config,
-        &admin,
-        string::utf8(b"door://lab-sister/01"),
-        string::utf8(b"did:iota:stei:admin"),
-        string::utf8(b"Coordinator"),
-        false,
-        scenario.ctx(),
-    );
-    scenario.return_to_sender(admin);
-    test_scenario::return_shared(config);
-
-    scenario.next_tx(ADMIN);
-    let config = scenario.take_shared<ShardConfig>();
-    let pol = scenario.take_shared<AccessPolicy>();
-    let admin = scenario.take_from_sender<ShardAdminCap>();
-    policy::issue_capability(
-        &config,
-        &pol,
-        &admin,
-        INTRA_ED_PK,
-        string::utf8(b"Coordinator"),
-        2,
-        SUBJECT,
-        scenario.ctx(),
-    );
-    scenario.return_to_sender(admin);
-    test_scenario::return_shared(pol);
-    test_scenario::return_shared(config);
+    let clk = setup_intra_shard(&mut scenario);
 
     scenario.next_tx(SUBJECT);
     let config = scenario.take_shared<ShardConfig>();
     let pol = scenario.take_shared<AccessPolicy>();
-    let cap = scenario.take_from_sender<Capability>();
-    policy::authorize_intra_shard(&config, &pol, &cap, INTRA_ED_SIG, INTRA_ED_MSG);
+    let mut cap = scenario.take_from_sender<Capability>();
+    assert!(cap.usage_counter() == 0);
+    policy::authorize_intra_shard(&config, &pol, &mut cap, INTRA_ED_SIG_0);
+    assert!(cap.usage_counter() == 1);
+    policy::authorize_intra_shard(&config, &pol, &mut cap, INTRA_ED_SIG_1);
+    assert!(cap.usage_counter() == 2);
     access_control::capability::burn(cap);
     test_scenario::return_shared(pol);
     test_scenario::return_shared(config);
@@ -147,8 +161,29 @@ fun test_intra_shard_authorize_and_burn() {
     scenario.end();
 }
 
-#[test, expected_failure(abort_code = ::access_control::policy::ESubjectRevoked)]
-fun test_intra_shard_rejects_revoked_subject() {
+#[test, expected_failure(abort_code = ::access_control::policy::EInvalidSubjectSignature)]
+fun test_intra_shard_rejects_replay_after_usage_counter_increments() {
+    let mut scenario = test_scenario::begin(ADMIN);
+    let clk = setup_intra_shard(&mut scenario);
+
+    scenario.next_tx(SUBJECT);
+    let config = scenario.take_shared<ShardConfig>();
+    let pol = scenario.take_shared<AccessPolicy>();
+    let mut cap = scenario.take_from_sender<Capability>();
+    policy::authorize_intra_shard(&config, &pol, &mut cap, INTRA_ED_SIG_0);
+    assert!(cap.usage_counter() == 1);
+    // Replaying the counter=0 signature now aborts because cap.usage_counter == 1
+    policy::authorize_intra_shard(&config, &pol, &mut cap, INTRA_ED_SIG_0);
+    access_control::capability::burn(cap);
+    test_scenario::return_shared(pol);
+    test_scenario::return_shared(config);
+
+    clk.destroy_for_testing();
+    scenario.end();
+}
+
+#[test, expected_failure(abort_code = ::access_control::policy::EUntrustedIssuer)]
+fun test_issue_capability_rejects_untrusted_issuer_did() {
     let mut scenario = test_scenario::begin(ADMIN);
     let clk = clock::create_for_testing(scenario.ctx());
     policy::init_shard(DST_SHARD, 60_000, &clk, scenario.ctx());
@@ -160,7 +195,7 @@ fun test_intra_shard_rejects_revoked_subject() {
         &config,
         &admin,
         string::utf8(b"door://lab-sister/01"),
-        string::utf8(b"did:iota:stei:admin"),
+        string::utf8(DST_ISSUER_DID),
         string::utf8(b"Coordinator"),
         false,
         scenario.ctx(),
@@ -170,28 +205,45 @@ fun test_intra_shard_rejects_revoked_subject() {
 
     scenario.next_tx(ADMIN);
     let config = scenario.take_shared<ShardConfig>();
-    let mut pol = scenario.take_shared<AccessPolicy>();
+    let pol = scenario.take_shared<AccessPolicy>();
     let admin = scenario.take_from_sender<ShardAdminCap>();
     policy::issue_capability(
         &config,
         &pol,
         &admin,
-        INTRA_ED_PK,
+        string::utf8(ROGUE_ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
+        ED_PK,
         string::utf8(b"Coordinator"),
         2,
         SUBJECT,
         scenario.ctx(),
     );
-    policy::revoke_subject(&mut pol, &admin, INTRA_ED_PK);
     scenario.return_to_sender(admin);
     test_scenario::return_shared(pol);
     test_scenario::return_shared(config);
 
+    clk.destroy_for_testing();
+    scenario.end();
+}
+
+#[test, expected_failure(abort_code = ::access_control::policy::ESubjectRevoked)]
+fun test_intra_shard_rejects_revoked_subject() {
+    let mut scenario = test_scenario::begin(ADMIN);
+    let clk = setup_intra_shard(&mut scenario);
+
+    scenario.next_tx(ADMIN);
+    let mut pol = scenario.take_shared<AccessPolicy>();
+    let admin = scenario.take_from_sender<ShardAdminCap>();
+    policy::revoke_subject(&mut pol, &admin, ED_PK);
+    scenario.return_to_sender(admin);
+    test_scenario::return_shared(pol);
+
     scenario.next_tx(SUBJECT);
     let config = scenario.take_shared<ShardConfig>();
     let pol = scenario.take_shared<AccessPolicy>();
-    let cap = scenario.take_from_sender<Capability>();
-    policy::authorize_intra_shard(&config, &pol, &cap, INTRA_ED_SIG, INTRA_ED_MSG);
+    let mut cap = scenario.take_from_sender<Capability>();
+    policy::authorize_intra_shard(&config, &pol, &mut cap, INTRA_ED_SIG_0);
     access_control::capability::burn(cap);
     test_scenario::return_shared(pol);
     test_scenario::return_shared(config);
@@ -217,6 +269,8 @@ fun test_cross_shard_verify_and_authorize_valid() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         1,
@@ -251,6 +305,8 @@ fun test_cross_shard_rejects_forged_quorum_sig() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         1,
@@ -281,6 +337,8 @@ fun test_cross_shard_rejects_replay_attack() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         1,
@@ -312,6 +370,58 @@ fun test_cross_shard_rejects_replay_attack() {
     scenario.end();
 }
 
+#[test, expected_failure(abort_code = ::access_control::cross_shard_verifier::EStaleRevocationProof)]
+fun test_sync_revocation_proof_rejects_duplicate_replay() {
+    let mut scenario = test_scenario::begin(ADMIN);
+    let clk = setup_dst_shard(&mut scenario);
+
+    scenario.next_tx(ADMIN);
+    let config = scenario.take_shared<ShardConfig>();
+    let registry = scenario.take_shared<CommitteeRegistry>();
+    let mut guard = scenario.take_shared<ReplayGuard>();
+
+    cross_shard_verifier::sync_revocation_proof_entry(
+        &config,
+        &registry,
+        &mut guard,
+        SRC_SHARD,
+        DST_SHARD,
+        object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
+        ED_PK,
+        string::utf8(b"door://lab-sister/01"),
+        2,
+        1,
+        b"nonce-rev-2",
+        C2_REV_BLS_SIG,
+    );
+
+    // Replaying the same revocation version must abort instead of spamming events
+    cross_shard_verifier::sync_revocation_proof_entry(
+        &config,
+        &registry,
+        &mut guard,
+        SRC_SHARD,
+        DST_SHARD,
+        object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
+        ED_PK,
+        string::utf8(b"door://lab-sister/01"),
+        2,
+        1,
+        b"nonce-rev-2",
+        C2_REV_BLS_SIG,
+    );
+
+    test_scenario::return_shared(guard);
+    test_scenario::return_shared(registry);
+    test_scenario::return_shared(config);
+    clk.destroy_for_testing();
+    scenario.end();
+}
+
 #[test, expected_failure(abort_code = ::access_control::cross_shard_verifier::ECausalRevokedSubject)]
 fun test_cross_shard_causal_consistency_rejects_stale_after_subject_revocation() {
     let mut scenario = test_scenario::begin(ADMIN);
@@ -322,7 +432,6 @@ fun test_cross_shard_causal_consistency_rejects_stale_after_subject_revocation()
     let registry = scenario.take_shared<CommitteeRegistry>();
     let mut guard = scenario.take_shared<ReplayGuard>();
 
-    // Relay subject-scoped revocation at state_version=2
     cross_shard_verifier::sync_revocation_proof_entry(
         &config,
         &registry,
@@ -330,6 +439,8 @@ fun test_cross_shard_causal_consistency_rejects_stale_after_subject_revocation()
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         2,
@@ -338,7 +449,6 @@ fun test_cross_shard_causal_consistency_rejects_stale_after_subject_revocation()
         C2_REV_BLS_SIG,
     );
 
-    // Stale proof for revoked subject at state_version=1 must fail
     cross_shard_verifier::verify_and_authorize_entry(
         &config,
         &registry,
@@ -346,6 +456,8 @@ fun test_cross_shard_causal_consistency_rejects_stale_after_subject_revocation()
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         1,
@@ -372,7 +484,6 @@ fun test_cross_shard_subject_revocation_does_not_block_other_subject() {
     let registry = scenario.take_shared<CommitteeRegistry>();
     let mut guard = scenario.take_shared<ReplayGuard>();
 
-    // Revoke ED_PK at state_version=2
     cross_shard_verifier::sync_revocation_proof_entry(
         &config,
         &registry,
@@ -380,6 +491,8 @@ fun test_cross_shard_subject_revocation_does_not_block_other_subject() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         2,
@@ -388,7 +501,6 @@ fun test_cross_shard_subject_revocation_does_not_block_other_subject() {
         C2_REV_BLS_SIG,
     );
 
-    // Unrevoked subject ED_PK_2 on the same policy at state_version=1 still succeeds
     cross_shard_verifier::verify_and_authorize_entry(
         &config,
         &registry,
@@ -396,6 +508,8 @@ fun test_cross_shard_subject_revocation_does_not_block_other_subject() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_2),
         ED_PK_2,
         string::utf8(b"door://lab-sister/01"),
         1,
@@ -422,7 +536,6 @@ fun test_cross_shard_whole_policy_revocation_blocks_all_subjects() {
     let registry = scenario.take_shared<CommitteeRegistry>();
     let mut guard = scenario.take_shared<ReplayGuard>();
 
-    // Empty subject_pubkey revokes the entire policy at state_version=2
     cross_shard_verifier::sync_revocation_proof_entry(
         &config,
         &registry,
@@ -430,6 +543,8 @@ fun test_cross_shard_whole_policy_revocation_blocks_all_subjects() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(b""),
         vector[],
         string::utf8(b"door://lab-sister/01"),
         2,
@@ -438,7 +553,6 @@ fun test_cross_shard_whole_policy_revocation_blocks_all_subjects() {
         C7_WHOLE_POL_REV_BLS_SIG,
     );
 
-    // Any subject with state_version <= 2 is now rejected
     cross_shard_verifier::verify_and_authorize_entry(
         &config,
         &registry,
@@ -446,6 +560,8 @@ fun test_cross_shard_whole_policy_revocation_blocks_all_subjects() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_2),
         ED_PK_2,
         string::utf8(b"door://lab-sister/01"),
         1,
@@ -479,6 +595,8 @@ fun test_cross_shard_allows_newer_version_after_revocation() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         2,
@@ -494,6 +612,8 @@ fun test_cross_shard_allows_newer_version_after_revocation() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         3,
@@ -537,6 +657,8 @@ fun test_cross_shard_rejects_expired_epoch() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         3,
@@ -569,6 +691,8 @@ fun test_prune_expired_nonce_bounds_storage() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         1,
@@ -582,7 +706,6 @@ fun test_prune_expired_nonce_bounds_storage() {
     test_scenario::return_shared(registry);
     test_scenario::return_shared(config);
 
-    // Advance epoch 1 -> 2 -> 3 so epoch-1 nonce is strictly expired
     scenario.next_tx(ADMIN);
     let mut config = scenario.take_shared<ShardConfig>();
     let admin = scenario.take_from_sender<ShardAdminCap>();
@@ -621,6 +744,8 @@ fun test_prune_unexpired_nonce_fails() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         1,
@@ -633,7 +758,6 @@ fun test_prune_unexpired_nonce_fails() {
     test_scenario::return_shared(registry);
     test_scenario::return_shared(config);
 
-    // Epoch 2 is still within MAX_EPOCH_DRIFT=1 of epoch 1 -> pruning must abort
     scenario.next_tx(ADMIN);
     let mut config = scenario.take_shared<ShardConfig>();
     let admin = scenario.take_from_sender<ShardAdminCap>();
@@ -660,7 +784,6 @@ fun test_forged_admin_cap_cannot_hijack_shard() {
     let clk = setup_dst_shard(&mut scenario);
     let real_cfg_id = test_scenario::most_recent_id_shared<ShardConfig>().destroy_some();
 
-    // Attacker creates a second shard with identical DST_SHARD bytes
     scenario.next_tx(attacker);
     policy::init_shard(DST_SHARD, 60_000, &clk, scenario.ctx());
 
@@ -691,7 +814,6 @@ fun test_rogue_committee_registry_rejected() {
     let real_cfg_id = test_scenario::most_recent_id_shared<ShardConfig>().destroy_some();
     let real_guard_id = test_scenario::most_recent_id_shared<ReplayGuard>().destroy_some();
 
-    // Attacker initializes a rogue shard and rogue CommitteeRegistry
     scenario.next_tx(attacker);
     policy::init_shard(DST_SHARD, 60_000, &clk, scenario.ctx());
 
@@ -716,7 +838,6 @@ fun test_rogue_committee_registry_rejected() {
     scenario.return_to_sender(rogue_admin);
     test_scenario::return_shared(rogue_reg);
 
-    // Passing rogue CommitteeRegistry with real ShardConfig + ReplayGuard must abort
     scenario.next_tx(attacker);
     let real_cfg = test_scenario::take_shared_by_id<ShardConfig>(&scenario, real_cfg_id);
     let rogue_reg = test_scenario::take_shared_by_id<CommitteeRegistry>(&scenario, rogue_reg_id);
@@ -728,6 +849,8 @@ fun test_rogue_committee_registry_rejected() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         1,
@@ -754,7 +877,6 @@ fun test_higher_version_proof_does_not_invalidate_other_subject() {
     let registry = scenario.take_shared<CommitteeRegistry>();
     let mut guard = scenario.take_shared<ReplayGuard>();
 
-    // Subject 1 authenticates with higher state_version = 3
     cross_shard_verifier::verify_and_authorize_entry(
         &config,
         &registry,
@@ -762,6 +884,8 @@ fun test_higher_version_proof_does_not_invalidate_other_subject() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         3,
@@ -771,7 +895,6 @@ fun test_higher_version_proof_does_not_invalidate_other_subject() {
         C4_V3_ED_SIG,
     );
 
-    // Subject 2 on the same policy at state_version = 1 still succeeds
     cross_shard_verifier::verify_and_authorize_entry(
         &config,
         &registry,
@@ -779,6 +902,8 @@ fun test_higher_version_proof_does_not_invalidate_other_subject() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_2),
         ED_PK_2,
         string::utf8(b"door://lab-sister/01"),
         1,
@@ -805,7 +930,6 @@ fun test_same_subject_stale_version_rejected() {
     let registry = scenario.take_shared<CommitteeRegistry>();
     let mut guard = scenario.take_shared<ReplayGuard>();
 
-    // Subject 1 authenticates at state_version = 3
     cross_shard_verifier::verify_and_authorize_entry(
         &config,
         &registry,
@@ -813,6 +937,8 @@ fun test_same_subject_stale_version_rejected() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         3,
@@ -822,7 +948,6 @@ fun test_same_subject_stale_version_rejected() {
         C4_V3_ED_SIG,
     );
 
-    // Same subject attempting an older state_version = 1 proof must abort
     cross_shard_verifier::verify_and_authorize_entry(
         &config,
         &registry,
@@ -830,6 +955,8 @@ fun test_same_subject_stale_version_rejected() {
         SRC_SHARD,
         DST_SHARD,
         object::id_from_address(POLICY_ADDR),
+        string::utf8(ISSUER_DID),
+        string::utf8(SUBJECT_DID_1),
         ED_PK,
         string::utf8(b"door://lab-sister/01"),
         1,

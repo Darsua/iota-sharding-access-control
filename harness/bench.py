@@ -27,6 +27,7 @@ from crypto_utils import (
     bls_pubkey_from_sk,
     ed25519_keypair,
     sign_cross_shard_proof,
+    sign_intra_shard_challenge,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -319,6 +320,7 @@ class DeployedShard:
     config_id: str
     admin_cap_id: str
     policy_id: str
+    issuer_did: str
     resource_id: str
     registry_id: str
     guard_id: str
@@ -333,6 +335,8 @@ class WorkerState:
     home_shard_idx: int
     kp: Keypair
     cap_id: str
+    subject_did: str
+    usage_counter: int = 0
 
 
 @dataclass
@@ -376,13 +380,14 @@ def deploy_cluster(
             admin_cap_id = extract_created_by_suffix(init_res, "::policy::ShardAdminCap")
 
             resource_id = f"door://{ep.name}/01"
+            issuer_did = f"did:iota:{ep.shard_id.decode('utf-8')}:admin"
             _, _, pol_res = execute_move_call(
                 rpc,
                 admin_kp,
                 pkg_id,
                 "policy",
                 "create_policy",
-                [cfg_id, admin_cap_id, resource_id, ISSUER_DID, ROLE_COORD, False],
+                [cfg_id, admin_cap_id, resource_id, issuer_did, ROLE_COORD, False],
                 show_changes=True,
             )
             policy_id = extract_created_by_suffix(pol_res, "::policy::AccessPolicy")
@@ -408,6 +413,7 @@ def deploy_cluster(
                     config_id=cfg_id,
                     admin_cap_id=admin_cap_id,
                     policy_id=policy_id,
+                    issuer_did=issuer_did,
                     resource_id=resource_id,
                     registry_id=reg_id,
                     guard_id=guard_id,
@@ -453,6 +459,7 @@ def deploy_cluster(
             kp = make_keypair(blake2b256(f"worker-{seed_prefix}-{len(deployed)}-{w}".encode()))
             for d in deployed:
                 request_faucet(d.endpoint.faucet_url, kp.address)
+            subject_did = f"did:iota:{home.endpoint.shard_id.decode('utf-8')}:w{w}"
             _, _, cap_res = execute_move_call(
                 rpcs[home_idx],
                 home.admin_kp,
@@ -463,6 +470,8 @@ def deploy_cluster(
                     home.config_id,
                     home.policy_id,
                     home.admin_cap_id,
+                    home.issuer_did,
+                    subject_did,
                     list(kp.pk),
                     ROLE_COORD,
                     "1000",
@@ -471,7 +480,16 @@ def deploy_cluster(
                 show_changes=True,
             )
             cap_id = extract_created_by_suffix(cap_res, "::capability::Capability")
-            workers.append(WorkerState(worker_idx=w, home_shard_idx=home_idx, kp=kp, cap_id=cap_id))
+            workers.append(
+                WorkerState(
+                    worker_idx=w,
+                    home_shard_idx=home_idx,
+                    kp=kp,
+                    cap_id=cap_id,
+                    subject_did=subject_did,
+                    usage_counter=0,
+                )
+            )
 
         # Wait until every worker has coins visible on every shard
         for w in workers:
@@ -529,8 +547,15 @@ def prepare_workload(
         for i in range(txs_per_worker):
             is_cross = k > 1 and (rng.random() < alpha)
             if not is_cross:
-                challenge = f"intra-{run_tag}-w{w.worker_idx}-i{i}".encode("utf-8")
-                sig = w.kp.sk.sign(challenge).signature
+                sig = sign_intra_shard_challenge(
+                    subject_ed_sk=w.kp.sk,
+                    shard_id=home.endpoint.shard_id,
+                    policy_id_hex=home.policy_id,
+                    cap_id_hex=w.cap_id,
+                    usage_counter=w.usage_counter,
+                    epoch=home.epoch,
+                )
+                w.usage_counter += 1
                 w_plan.append(
                     PreparedTx(
                         kind="intra",
@@ -542,7 +567,6 @@ def prepare_workload(
                             home.policy_id,
                             w.cap_id,
                             list(sig),
-                            list(challenge),
                         ],
                     )
                 )
@@ -557,6 +581,8 @@ def prepare_workload(
                     source_shard_id=home.endpoint.shard_id,
                     target_shard_id=dst.endpoint.shard_id,
                     policy_id_hex=home.policy_id,
+                    issuer_did=home.issuer_did,
+                    subject_did=w.subject_did,
                     subject_pubkey=w.kp.pk,
                     resource_id=home.resource_id,
                     state_version=home.state_version,
@@ -578,6 +604,8 @@ def prepare_workload(
                             list(home.endpoint.shard_id),
                             list(dst.endpoint.shard_id),
                             home.policy_id,
+                            home.issuer_did,
+                            w.subject_did,
                             list(w.kp.pk),
                             home.resource_id,
                             str(home.state_version),

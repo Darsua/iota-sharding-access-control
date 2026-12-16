@@ -10,7 +10,9 @@ use iota::table::{Self, Table};
 use std::string::String;
 
 /// Maximum epoch drift allowed between source-shard proof emission and
-/// destination-shard verification (`T_epoch` freshness bound).
+/// destination-shard verification. With `MAX_EPOCH_DRIFT = 1`, a proof emitted
+/// in epoch `e` remains valid while `dst_epoch <= e + 1`, giving a worst-case
+/// censorship-resistant expiry bound of `(MAX_EPOCH_DRIFT + 1) * T_epoch = 2 * T_epoch`.
 const MAX_EPOCH_DRIFT: u64 = 1;
 
 const ENotShardAdmin: u64 = 200;
@@ -28,11 +30,14 @@ const ECausalRevokedSubject: u64 = 211;
 const ENonceNotExpired: u64 = 212;
 const ENonceNotFound: u64 = 213;
 const ERegistryMismatch: u64 = 214;
+const EStaleRevocationProof: u64 = 215;
 
 public struct CrossShardProof has copy, drop {
     source_shard_id: vector<u8>,
     target_shard_id: vector<u8>,
     policy_id: ID,
+    issuer_did: String,
+    subject_did: String,
     subject_pubkey: vector<u8>,
     resource_id: String,
     state_version: u64,
@@ -42,6 +47,7 @@ public struct CrossShardProof has copy, drop {
 }
 
 public struct HolderChallenge has copy, drop {
+    source_shard_id: vector<u8>,
     target_shard_id: vector<u8>,
     policy_id: ID,
     nonce: vector<u8>,
@@ -82,6 +88,8 @@ public struct CrossShardAccessEvent has copy, drop {
     target_shard_id: vector<u8>,
     policy_id: ID,
     resource_id: String,
+    issuer_did: String,
+    subject_did: String,
     subject_pubkey: vector<u8>,
     state_version: u64,
     proof_epoch: u64,
@@ -145,6 +153,8 @@ public fun make_proof(
     source_shard_id: vector<u8>,
     target_shard_id: vector<u8>,
     policy_id: ID,
+    issuer_did: String,
+    subject_did: String,
     subject_pubkey: vector<u8>,
     resource_id: String,
     state_version: u64,
@@ -156,6 +166,8 @@ public fun make_proof(
         source_shard_id,
         target_shard_id,
         policy_id,
+        issuer_did,
+        subject_did,
         subject_pubkey,
         resource_id,
         state_version,
@@ -172,6 +184,7 @@ public fun compute_proof_digest(proof: &CrossShardProof): vector<u8> {
 
 public fun compute_holder_challenge(proof: &CrossShardProof): vector<u8> {
     let challenge = HolderChallenge {
+        source_shard_id: proof.source_shard_id,
         target_shard_id: proof.target_shard_id,
         policy_id: proof.policy_id,
         nonce: proof.nonce,
@@ -281,6 +294,8 @@ public fun verify_and_authorize(
         target_shard_id: proof.target_shard_id,
         policy_id: proof.policy_id,
         resource_id: proof.resource_id,
+        issuer_did: proof.issuer_did,
+        subject_did: proof.subject_did,
         subject_pubkey: proof.subject_pubkey,
         state_version: proof.state_version,
         proof_epoch: proof.proof_epoch,
@@ -296,6 +311,8 @@ public entry fun verify_and_authorize_entry(
     source_shard_id: vector<u8>,
     target_shard_id: vector<u8>,
     policy_id: ID,
+    issuer_did: String,
+    subject_did: String,
     subject_pubkey: vector<u8>,
     resource_id: String,
     state_version: u64,
@@ -308,6 +325,8 @@ public entry fun verify_and_authorize_entry(
         source_shard_id,
         target_shard_id,
         policy_id,
+        issuer_did,
+        subject_did,
         subject_pubkey,
         resource_id,
         state_version,
@@ -352,10 +371,22 @@ public fun sync_revocation_proof(
     );
 
     if (proof.subject_pubkey.is_empty()) {
+        if (guard.revoked_policies.contains(proof.policy_id)) {
+            assert!(
+                proof.state_version > *guard.revoked_policies.borrow(proof.policy_id),
+                EStaleRevocationProof,
+            );
+        };
         upsert_max_version(&mut guard.revoked_policies, proof.policy_id, proof.state_version);
         upsert_max_version(&mut guard.min_policy_version, proof.policy_id, proof.state_version);
     } else {
         let subj_key = compute_subject_revocation_key(proof.policy_id, &proof.subject_pubkey);
+        if (guard.revoked_subjects.contains(subj_key)) {
+            assert!(
+                proof.state_version > *guard.revoked_subjects.borrow(subj_key),
+                EStaleRevocationProof,
+            );
+        };
         upsert_max_version(&mut guard.revoked_subjects, subj_key, proof.state_version);
         upsert_max_version(&mut guard.min_subject_version, subj_key, proof.state_version);
     };
@@ -378,6 +409,8 @@ public entry fun sync_revocation_proof_entry(
     source_shard_id: vector<u8>,
     target_shard_id: vector<u8>,
     policy_id: ID,
+    issuer_did: String,
+    subject_did: String,
     subject_pubkey: vector<u8>,
     resource_id: String,
     state_version: u64,
@@ -389,6 +422,8 @@ public entry fun sync_revocation_proof_entry(
         source_shard_id,
         target_shard_id,
         policy_id,
+        issuer_did,
+        subject_did,
         subject_pubkey,
         resource_id,
         state_version,

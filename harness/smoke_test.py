@@ -19,6 +19,7 @@ from crypto_utils import (
     bls_pubkey_from_sk,
     ed25519_keypair,
     sign_cross_shard_proof,
+    sign_intra_shard_challenge,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -34,7 +35,9 @@ SHARD_B_FAUCET = "http://127.0.0.1:29123/v1/gas"
 SHARD_A_ID = b"shard-ftmd-if"
 SHARD_B_ID = b"shard-lab-sister"
 RESOURCE_ID = "door://lab-sister/01"
-ISSUER_DID = "did:iota:stei:admin"
+ISSUER_DID = "did:iota:shard-ftmd-if:admin"
+SUBJECT_1_DID = "did:iota:shard-ftmd-if:13523061"
+SUBJECT_2_DID = "did:iota:shard-ftmd-if:13523099"
 ROLE_COORD = "Coordinator"
 EPOCH_DURATION_MS = 60_000
 GAS_BUDGET = "100000000"
@@ -329,6 +332,8 @@ def run_smoke_test() -> dict[str, Any]:
                 cfg_a_id,
                 policy_a_id,
                 admin_a_id,
+                ISSUER_DID,
+                SUBJECT_1_DID,
                 hex_arg(subj1_pk),
                 ROLE_COORD,
                 "10",
@@ -375,9 +380,15 @@ def run_smoke_test() -> dict[str, Any]:
             args=[reg_b_id, admin_b_id, hex_arg(SHARD_A_ID), hex_arg(bls_pk)],
         )
 
-        # Scenario 1: Intra-shard authorization on Shard A
-        challenge = b"intra-challenge-001"
-        intra_sig = subj1_sk.sign(challenge).signature
+        # Scenario 1: Intra-shard authorization on Shard A (canonical challenge + usage_counter anti-replay)
+        intra_sig = sign_intra_shard_challenge(
+            subject_ed_sk=subj1_sk,
+            shard_id=SHARD_A_ID,
+            policy_id_hex=policy_a_id,
+            cap_id_hex=cap1_id,
+            usage_counter=0,
+            epoch=1,
+        )
         intra_ms, intra_res, _ = call_move(
             cfg_path,
             env_alias="shard-a",
@@ -385,12 +396,25 @@ def run_smoke_test() -> dict[str, Any]:
             package_id=pkg_a,
             module="policy",
             function="authorize_intra_shard",
-            args=[cfg_a_id, policy_a_id, cap1_id, hex_arg(intra_sig), hex_arg(challenge)],
+            args=[cfg_a_id, policy_a_id, cap1_id, hex_arg(intra_sig)],
         )
         assert any(
             str(ev.get("type", "")).endswith("::policy::IntraShardAccessEvent")
             for ev in (intra_res or {}).get("events", [])
         ), "Missing IntraShardAccessEvent"
+
+        # Replaying the counter=0 intra-shard signature must abort with 108 (EInvalidSubjectSignature)
+        _, intra_rep_res, intra_rep_raw = call_move(
+            cfg_path,
+            env_alias="shard-a",
+            sender=addrs["subject1"],
+            package_id=pkg_a,
+            module="policy",
+            function="authorize_intra_shard",
+            args=[cfg_a_id, policy_a_id, cap1_id, hex_arg(intra_sig)],
+            expect_success=False,
+        )
+        assert_abort_code(intra_rep_res, intra_rep_raw, 108, "Intra-shard replay")
 
         # Query live state from Shard A via JSON-RPC to build CrossShardProof
         pol_fields = get_object_fields(SHARD_A_RPC, policy_a_id)
@@ -406,6 +430,8 @@ def run_smoke_test() -> dict[str, Any]:
             source_shard_id=SHARD_A_ID,
             target_shard_id=SHARD_B_ID,
             policy_id_hex=policy_a_id,
+            issuer_did=ISSUER_DID,
+            subject_did=SUBJECT_1_DID,
             subject_pubkey=subj1_pk,
             resource_id=RESOURCE_ID,
             state_version=live_ver,
@@ -428,6 +454,8 @@ def run_smoke_test() -> dict[str, Any]:
                 hex_arg(SHARD_A_ID),
                 hex_arg(SHARD_B_ID),
                 policy_a_id,
+                ISSUER_DID,
+                SUBJECT_1_DID,
                 hex_arg(subj1_pk),
                 RESOURCE_ID,
                 str(live_ver),
@@ -457,6 +485,8 @@ def run_smoke_test() -> dict[str, Any]:
                 hex_arg(SHARD_A_ID),
                 hex_arg(SHARD_B_ID),
                 policy_a_id,
+                ISSUER_DID,
+                SUBJECT_1_DID,
                 hex_arg(subj1_pk),
                 RESOURCE_ID,
                 str(live_ver),
@@ -477,6 +507,8 @@ def run_smoke_test() -> dict[str, Any]:
             source_shard_id=SHARD_A_ID,
             target_shard_id=SHARD_B_ID,
             policy_id_hex=policy_a_id,
+            issuer_did=ISSUER_DID,
+            subject_did=SUBJECT_1_DID,
             subject_pubkey=subj1_pk,
             resource_id=RESOURCE_ID,
             state_version=live_ver,
@@ -501,6 +533,8 @@ def run_smoke_test() -> dict[str, Any]:
                 hex_arg(SHARD_A_ID),
                 hex_arg(SHARD_B_ID),
                 policy_a_id,
+                ISSUER_DID,
+                SUBJECT_1_DID,
                 hex_arg(subj1_pk),
                 RESOURCE_ID,
                 str(live_ver),
@@ -533,6 +567,8 @@ def run_smoke_test() -> dict[str, Any]:
             source_shard_id=SHARD_A_ID,
             target_shard_id=SHARD_B_ID,
             policy_id_hex=policy_a_id,
+            issuer_did=ISSUER_DID,
+            subject_did=SUBJECT_1_DID,
             subject_pubkey=subj1_pk,
             resource_id=RESOURCE_ID,
             state_version=rev_ver,
@@ -554,6 +590,8 @@ def run_smoke_test() -> dict[str, Any]:
                 hex_arg(SHARD_A_ID),
                 hex_arg(SHARD_B_ID),
                 policy_a_id,
+                ISSUER_DID,
+                SUBJECT_1_DID,
                 hex_arg(subj1_pk),
                 RESOURCE_ID,
                 str(rev_ver),
@@ -563,6 +601,34 @@ def run_smoke_test() -> dict[str, Any]:
             ],
         )
 
+        # Duplicate revocation replay must abort with 215 (EStaleRevocationProof)
+        _, dup_rev_res, dup_rev_raw = call_move(
+            cfg_path,
+            env_alias="shard-b",
+            sender=addrs["admin"],
+            package_id=pkg_b,
+            module="cross_shard_verifier",
+            function="sync_revocation_proof_entry",
+            args=[
+                cfg_b_id,
+                reg_b_id,
+                guard_b_id,
+                hex_arg(SHARD_A_ID),
+                hex_arg(SHARD_B_ID),
+                policy_a_id,
+                ISSUER_DID,
+                SUBJECT_1_DID,
+                hex_arg(subj1_pk),
+                RESOURCE_ID,
+                str(rev_ver),
+                str(live_epoch),
+                hex_arg(nonce_rev),
+                hex_arg(bls_rev),
+            ],
+            expect_success=False,
+        )
+        assert_abort_code(dup_rev_res, dup_rev_raw, 215, "Duplicate revocation replay")
+
         # Stale state_version=1 proof for revoked subject1 must abort with 211 (ECausalRevokedSubject)
         nonce_stale = b"live-nonce-stale-subj1"
         bls_stale, ed_stale = sign_cross_shard_proof(
@@ -571,6 +637,8 @@ def run_smoke_test() -> dict[str, Any]:
             source_shard_id=SHARD_A_ID,
             target_shard_id=SHARD_B_ID,
             policy_id_hex=policy_a_id,
+            issuer_did=ISSUER_DID,
+            subject_did=SUBJECT_1_DID,
             subject_pubkey=subj1_pk,
             resource_id=RESOURCE_ID,
             state_version=live_ver,
@@ -593,6 +661,8 @@ def run_smoke_test() -> dict[str, Any]:
                 hex_arg(SHARD_A_ID),
                 hex_arg(SHARD_B_ID),
                 policy_a_id,
+                ISSUER_DID,
+                SUBJECT_1_DID,
                 hex_arg(subj1_pk),
                 RESOURCE_ID,
                 str(live_ver),
@@ -613,6 +683,8 @@ def run_smoke_test() -> dict[str, Any]:
             source_shard_id=SHARD_A_ID,
             target_shard_id=SHARD_B_ID,
             policy_id_hex=policy_a_id,
+            issuer_did=ISSUER_DID,
+            subject_did=SUBJECT_2_DID,
             subject_pubkey=subj2_pk,
             resource_id=RESOURCE_ID,
             state_version=live_ver,
@@ -635,6 +707,8 @@ def run_smoke_test() -> dict[str, Any]:
                 hex_arg(SHARD_A_ID),
                 hex_arg(SHARD_B_ID),
                 policy_a_id,
+                ISSUER_DID,
+                SUBJECT_2_DID,
                 hex_arg(subj2_pk),
                 RESOURCE_ID,
                 str(live_ver),
@@ -649,12 +723,17 @@ def run_smoke_test() -> dict[str, Any]:
         "checkpoints_at_start": {"shard_a": seq_a, "shard_b": seq_b},
         "packages": {"shard_a": pkg_a, "shard_b": pkg_b},
         "scenarios": {
-            "1_intra_shard_auth": {"status": "PASS", "latency_ms": round(intra_ms, 1)},
+            "1_intra_shard_auth": {
+                "status": "PASS",
+                "latency_ms": round(intra_ms, 1),
+                "replay_abort_code": 108,
+            },
             "2_cross_shard_relay": {"status": "PASS", "latency_ms": round(cross_ms, 1)},
             "3_replay_rejected": {"status": "PASS", "abort_code": 207},
             "4_forged_quorum_rejected": {"status": "PASS", "abort_code": 208},
             "5_revocation_causal_isolation": {
                 "status": "PASS",
+                "duplicate_revocation_abort_code": 215,
                 "revoked_subject_abort_code": 211,
                 "other_subject_latency_ms": round(subj2_ms, 1),
             },

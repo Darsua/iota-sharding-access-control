@@ -102,8 +102,8 @@ def plot_benchmark(data: dict[str, Any], out_png: Path, out_pdf: Path | None) ->
         crossovers[k] = round(alpha_max, 3) if alpha_max is not None else None
         if alpha_max is not None:
             ax_tps.scatter([alpha_max], [mono_tps], color=colors.get(k, "#333"), zorder=6, s=55, edgecolor="white")
-            y_off = 16 if k == 2 else 18
-            x_off = 10 if k == 2 else 14
+            y_off = -28 if k == 2 else 34
+            x_off = -34 if k == 2 else -108
             ax_tps.annotate(
                 rf"$\alpha_{{\max}}(k={k}) \approx {alpha_max:.2f}$",
                 xy=(alpha_max, mono_tps),
